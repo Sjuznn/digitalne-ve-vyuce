@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digitálně ve výuce</title>
+<style>
+:root{color-scheme:light;--bg:#f4f6f9;--card:#fff;--tx:#14202e;--mu:#5b6675;--ln:#e3e7ee;--navy:#183b63;--a:#e8f0fc;--b:#e5f5ee;--c:#f3eafb;--d:#fcf1e2}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#11151b;--card:#1a2029;--tx:#eef1f5;--mu:#a7b0be;--ln:#2c3542;--a:#1d2c47;--b:#17352a;--c:#2f2341;--d:#3a2d19}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 "Segoe UI",system-ui,sans-serif;padding:16px}
+.wrap{max-width:1400px;margin:auto;background:var(--card);border:1px solid var(--ln);border-radius:16px;overflow:hidden}
+header{background:var(--navy);color:#fff;padding:18px}
+header h1{margin:0;font-size:28px}
+header p{margin:4px 0 12px}
+input{width:100%;padding:11px 14px;border:0;border-radius:10px;font:inherit;background:var(--card);color:var(--tx)}
+main{padding:18px}
+h2{font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));column-gap:24px}
+.tile{font:inherit;color:inherit;text-align:left;border:2px solid transparent;border-radius:12px;padding:14px;cursor:pointer}
+.tile[aria-pressed=true]{border-color:var(--navy)}
+.tile b{display:block}
+.tile span,.row small{color:var(--mu);font-size:14px}
+.row{display:flex;gap:12px;align-items:center;padding:10px 0;color:inherit;text-decoration:none;border-bottom:1px solid var(--ln)}
+.ico{width:42px;height:42px;border-radius:12px;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.row div:nth-child(2){flex:1}
+.row small{display:block}
+.tag{background:var(--b);border-radius:20px;padding:2px 10px;font-size:13px}
+img{max-width:100%;border-radius:10px;border:1px solid var(--ln)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px}
+dt{color:var(--mu)}dd{margin:0;text-align:right}
+.note{background:var(--d);padding:12px;border-radius:10px}
+.btn{display:block;text-align:center;background:var(--navy);color:#fff;padding:11px;border-radius:10px;text-decoration:none;margin-top:14px}
+.back{color:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Digitálně ve výuce</h1>
+  <p>Inspirace, nástroje a praktické návody pro pedagogy.</p>
+  <input id="q" type="search" placeholder="Co hledáte? Např. tvorba testů…" aria-label="Hledat nástroj">
+</header>
+<main id="app"></main>
+</div>
+<script>
+/* ===== ÚPRAVY DĚLEJTE TADY ===== */
+const kategorie=[
+ ["diferenciace","🎯 Diferenciace","Úlohy pro různé žáky","d"],
+ ["materialy","📝 Tvorba materiálů","Pracovní listy, výukové materiály","a"],
+ ["motivace","🚀 Motivace","Aktivizace, hry, soutěže","c"],
+ ["testy","✅ Testování a zpětná vazba","Kvízy, testy, hodnocení","b"],
+ ["prezentace","🖥️ Prezentace","Prezentace a interaktivní výklad","a"],
+ ["ai","✨ Umělá inteligence","Pomocník při přípravě hodin","d"],
+ ["rizeni","🗂️ Řízení výuky","Organizace a sdílení materiálů","b"],
+ ["spoluprace","👥 Spolupráce","Skupinová práce a projekty","c"]];
+
+const nastroje=[
+{id:"copilot",nazev:"Copilot Chat a Teach",popis:"Příprava hodin a úloh na míru",stitek:"Ověřit licenci",kat:["ai","diferenciace","materialy","prezentace"],
+ slouzi:"AI pomocník Microsoftu pro přípravu textů, úloh a jejich úpravu podle potřeb žáků.",
+ vyuziti:["Český jazyk: jeden text ve třech úrovních obtížnosti","Matematika: slovní úlohy s nápovědou i pro rychlé počtáře","Přírodověda: otázky k probranému učivu"],
+ vyhody:["Přihlášení školním účtem","Rychlá úprava úloh pro různé žáky"],
+ omezeni:["Odpovědi je nutné zkontrolovat","Nevkládejte osobní údaje žáků","Dostupnost pro žáky ověřte u správce"],
+ tip:"Zadání k vyzkoušení: „Uprav tento text pro 5. ročník do tří úrovní obtížnosti a ke každé přidej 3 otázky.“",
+ url:"https://m365.cloud.microsoft/"},
+{id:"forms",nazev:"Microsoft Forms",popis:"Testy a zpětná vazba",stitek:"Součást M365",kat:["testy","diferenciace"],
+ slouzi:"Tvorba kvízů, testů a dotazníků s automatickým vyhodnocením uzavřených otázek.",
+ vyuziti:["Matematika: krátký vstupní test","Cizí jazyk: slovíčka","Třídnická hodina: anonymní zpětná vazba"],
+ vyhody:["Přihlášení školním účtem","Přehledné výsledky"],
+ omezeni:["Otevřené odpovědi je třeba projít ručně","Méně herní než Kahoot!"],
+ tip:"Na konci hodiny dejte dvě otázky: Co už umím? S čím potřebuji pomoct?",
+ url:"https://forms.office.com/"},
+{id:"teams",nazev:"Teams – Zadání",popis:"Různé úkoly různým žákům",stitek:"Součást M365",kat:["rizeni","spoluprace","diferenciace","testy"],
+ slouzi:"Zadávání, odevzdávání a hodnocení úkolů v týmu třídy.",
+ vyuziti:["Libovolný předmět: úkol jen pro vybrané žáky","Projekty: společný dokument skupiny"],
+ vyhody:["Materiály, úkoly a zpětná vazba na jednom místě"],
+ omezeni:["Žáky je potřeba to naučit","Vyžaduje založené týmy tříd"],
+ tip:"Vytvořte dvě verze úkolu a každou přiřaďte jiné skupině.",
+ url:"https://teams.microsoft.com/"},
+{id:"canva",nazev:"Canva",popis:"Tvorba výukových materiálů",stitek:"Ověřit podmínky",kat:["materialy","prezentace","spoluprace"],
+ slouzi:"Tvorba prezentací, pracovních listů, plakátů a infografik.",
+ vyuziti:["Český jazyk: plakát k literárnímu dílu","Přírodopis: infografika o ekosystému","Dějepis: časová osa"],
+ vyhody:["Jednoduché ovládání","Mnoho šablon"],
+ omezeni:["Některé funkce jsou placené","U žákovských účtů hlídejte podmínky"],
+ tip:"Upravte jednu šablonu pracovního listu do lehčí a těžší varianty.",
+ url:"https://www.canva.com/"},
+{id:"wordwall",nazev:"Wordwall",popis:"Interaktivní procvičování",stitek:"Freemium",kat:["motivace","testy","materialy"],
+ slouzi:"Rychlá tvorba her a procvičování z vlastních otázek a pojmů.",
+ vyuziti:["Český jazyk: třídění slovních druhů","Zeměpis: přiřazování pojmů"],
+ vyhody:["Snadná příprava","Jeden obsah lze přepnout do jiné šablony"],
+ omezeni:["Bezplatná verze má omezený počet aktivit"],
+ tip:"Stejné pojmy nabídněte jako přiřazování i jako kvíz.",
+ url:"https://wordwall.net/cs"},
+{id:"learningapps",nazev:"LearningApps",popis:"Úlohy různé obtížnosti",stitek:"Zdarma",kat:["diferenciace","motivace","testy"],
+ slouzi:"Interaktivní cvičení: hotová od jiných učitelů i vlastní.",
+ vyuziti:["Matematika: párování příkladů a výsledků","Cizí jazyk: doplňovačky"],
+ vyhody:["Hotová databáze cvičení","Vhodné pro samostatné tempo"],
+ omezeni:["Jednodušší vzhled","Kvalitu hotových cvičení je třeba zkontrolovat"],
+ tip:"Připravte tři odkazy s rostoucí obtížností.",
+ url:"https://learningapps.org/"},
+{id:"kahoot",nazev:"Kahoot!",popis:"Soutěžní kvízy",stitek:"Freemium",kat:["motivace","testy"],
+ slouzi:"Živé kvízy pro opakování a aktivizaci třídy.",
+ vyuziti:["Opakování před testem","Úvod nového tématu"],
+ vyhody:["Silně motivuje","Žáci se připojují kódem"],
+ omezeni:["Důraz na rychlost nevyhovuje všem","Bezplatná verze je omezená"],
+ tip:"Zkuste týmový režim nebo delší čas na odpověď, pokud je dostupný.",
+ url:"https://kahoot.com/"},
+{id:"classroomscreen",nazev:"Classroomscreen",popis:"Pomůcky pro řízení hodiny",stitek:"Bez přihlášení",kat:["rizeni", "prezentace"],dalsi:true,
+ slouzi:"Virtuální plocha na tabuli s časovačem, losováním jmen, semaforem, ukazatelem hluku a QR kódy.",
+ vyuziti:["Časový limit pro skupinovou práci", "Náhodný výběr žáka"],
+ url:"https://classroomscreen.com/"},
+{id:"zivatabule",nazev:"Živá tabule",popis:"Česká plocha s nástroji pro hodinu",stitek:"Bez přihlášení",kat:["rizeni", "prezentace"],dalsi:true,
+ slouzi:"Česká interaktivní tabule pro psaní a kreslení s časovačem, losováním, rozdělením do skupin a QR kódy.",
+ vyuziti:["Rozdělení třídy do skupin", "Zadání a odpočet na projektoru"],
+ url:"https://zivatabule.cz/"},
+{id:"linoit",nazev:"Linoit",popis:"Sdílená nástěnka",stitek:"Bez přihlášení",kat:["spoluprace", "motivace"],dalsi:true,
+ slouzi:"Digitální korková nástěnka s lístečky, obrázky a soubory.",
+ vyuziti:["Brainstorming k novému tématu", "Sběr nápadů k projektu"],
+ url:"https://en.linoit.com/"},
+{id:"puzzlesnap",nazev:"Puzzlesnap",popis:"Puzzle z vlastního obrázku",stitek:"Bez přihlášení",kat:["motivace"],dalsi:true,
+ slouzi:"Převede obrázek nebo fotografii na digitální puzzle s volitelným počtem dílků.",
+ vyuziti:["Odhalení tématu hodiny", "Skládání mapy nebo obrazu"],
+ url:"https://puzzlesnap.com/"},
+{id:"gynzy",nazev:"Gynzy",popis:"Nástroje pro interaktivní tabuli",stitek:"Bez přihlášení",kat:["prezentace", "materialy", "motivace"],dalsi:true,
+ slouzi:"Software pro interaktivní tabuli s kreslením, lekcemi, hrami a matematickými i čtenářskými pomůckami.",
+ vyuziti:["Matematika: hodiny a mřížky", "Společná práce u tabule"],
+ url:"https://www.gynzy.com/"},
+{id:"livecloud",nazev:"Livecloud",popis:"Sdílení tabule se žáky",stitek:"Bez přihlášení",kat:["testy", "spoluprace", "prezentace"],dalsi:true,
+ slouzi:"Sdílí obrazovku tabule na žákovská zařízení a sbírá odpovědi, hlasování a nákresy.",
+ vyuziti:["Rychlé hlasování", "Kreslení schémat žáky"],
+ url:"https://livecloud.online/"},
+{id:"nearpod",nazev:"Nearpod",popis:"Interaktivní prezentace",stitek:"Nutné přihlášení",kat:["prezentace", "testy", "diferenciace"],dalsi:true,
+ slouzi:"Prezentace doplněné o interaktivní prvky a odpovědi žáků.",
+ vyuziti:["Výklad s průběžnými otázkami", "Práce vlastním tempem"],
+ url:"https://nearpod.com/"},
+{id:"blooket",nazev:"Blooket",popis:"Kvízy jako arkádové hry",stitek:"Nutné přihlášení",kat:["motivace", "testy"],dalsi:true,
+ slouzi:"Kvízové otázky propojené s herními režimy, například stavěním věží nebo sbíráním zlata.",
+ vyuziti:["Procvičování slovíček", "Opakování faktů"],
+ url:"https://www.blooket.com/"},
+{id:"umimeto",nazev:"Umíme to",popis:"Adaptivní procvičování",stitek:"Bez přihlášení (do vyčerpání limitu)",kat:["diferenciace", "testy"],dalsi:true,
+ slouzi:"Český portál pro procvičování češtiny, matematiky, jazyků a dalších předmětů.",
+ vyuziti:["Samostatné procvičování vlastním tempem", "Domácí příprava"],
+ url:"https://www.umimeto.org/"},
+{id:"megatext",nazev:"Megatext",popis:"Velké zobrazení textu",stitek:"Bez přihlášení",kat:["rizeni", "prezentace"],dalsi:true,
+ slouzi:"Zvětší zadaný text, odkaz nebo heslo na celou obrazovku.",
+ vyuziti:["Zobrazení kódu ke kvízu", "Krátká instrukce pro třídu"],
+ url:"https://megatext.cz/"}];
+
+const app=document.getElementById("app"),q=document.getElementById("q");
+let filtr="";
+const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const li=a=>"<ul>"+a.map(x=>"<li>"+x+"</li>").join("")+"</ul>";
+
+function seznam(){
+ const h=norm(q.value.trim());
+ const v=nastroje.filter(n=>(!filtr||n.kat.includes(filtr))&&norm(JSON.stringify(n)).includes(h));
+ const karta=n=>`<a class="row" href="#${n.id}"><div class="ico">${n.nazev[0]}</div><div><b>${n.nazev}</b><small>${n.popis}</small></div><span class="tag">${n.stitek}</span></a>`;
+ const blok=(nadpis,x)=>x.length?`<h2>${nadpis}</h2><div class="list">${x.map(karta).join("")}</div>`:"";
+ app.innerHTML='<h2>Vyberte si podle toho, co potřebujete</h2><div class="grid">'+
+ kategorie.map(k=>`<button class="tile" data-k="${k[0]}" aria-pressed="${filtr===k[0]}" style="background:var(--${k[3]})"><b>${k[1]}</b><span>${k[2]}</span></button>`).join("")+
+ '</div>'+blok("Doporučené nástroje",v.filter(n=>!n.dalsi))+blok("Další inspirace",v.filter(n=>n.dalsi))+
+ (v.length?"":"<p>Nic nenalezeno. Zkuste jiné slovo nebo zrušte vybranou dlaždici.</p>");
+}
+function profil(n){
+ app.innerHTML=`<a class="back" href="#">Zpět na přehled</a><h2>${n.nazev}</h2>
+ <h3>K čemu slouží?</h3><p>${n.slouzi}</p>
+ <h3>Jak ho využít ve výuce?</h3>${li(n.vyuziti)}
+ ${n.vyhody?"<h3>Výhody</h3>"+li(n.vyhody):""}${n.omezeni?"<h3>Omezení</h3>"+li(n.omezeni):""}
+ ${n.tip?'<p class="note">'+n.tip+"</p>":""}
+ <dl><dt>Čeština</dt><dd>${n.jazyk||"ověřit"}</dd><dt>Přihlášení školním účtem</dt><dd>${n.sso||"ověřit"}</dd></dl>
+ <a class="btn" href="${n.url}" target="_blank" rel="noopener">Otevřít ${n.nazev}</a>`;
+ scrollTo(0,0);
+}
+function ukaz(){const n=nastroje.find(x=>"#"+x.id===location.hash);n?profil(n):seznam()}
+app.addEventListener("click",e=>{const t=e.target.closest("[data-k]");if(t){filtr=filtr===t.dataset.k?"":t.dataset.k;seznam()}});
+q.addEventListener("input",()=>{if(location.hash)history.replaceState(null,"",location.pathname);seznam()});
+addEventListener("hashchange",ukaz);
+ukaz();
+</script>
+</body>
+</html>
